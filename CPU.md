@@ -1,6 +1,13 @@
 The CPU is an adapted version of the IBM PowerPC 750CXe, named "Gekko".
 
-It has 32 GP registers.
+### Registers
+from the user manual:
+
+> PowerPC processors have two levels of privilege—supervisor mode of operation (typically used by
+the operating system) and user mode of operation (used by the application software). The
+programming models incorporate 32 GPRs, 32 FPRs, special-purpose registers (SPRs), and several
+miscellaneous registers. Each PowerPC microprocessor also has its own unique set of hardware
+implementation-dependent (HID) registers.
 
 ### Pipeline
 
