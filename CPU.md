@@ -5,13 +5,20 @@ from the user manual:
 
 > PowerPC processors have two levels of privilege—supervisor mode of operation (typically used by
 the operating system) and user mode of operation (used by the application software). The
-programming models incorporate 32 GPRs, 32 FPRs, special-purpose registers (SPRs), and several
-miscellaneous registers. Each PowerPC microprocessor also has its own unique set of hardware
+programming models incorporate 32 GPRs (32 bit), 32 FPRs (floating point, 64 bit for single/paired single/double precision), special-purpose registers (SPRs), and several miscellaneous registers. Each PowerPC microprocessor also has its own unique set of hardware
 implementation-dependent (HID) registers.
+
+![Registers diagram](https://github.com/DenSinH/GameCubeResources/blob/master/Wiki/CPU/registers.png?raw=true)
+
+Registers with the number used in the syntax of instruction operands.
+
+![Registers diagram](https://github.com/DenSinH/GameCubeResources/blob/master/Wiki/CPU/arch_registers.png?raw=true)
+
+A few registers with their purpose from the user manual.
 
 ### Pipeline
 
-![Pipeline diagram](https://github.com/DenSinH/GameCubeResources/blob/master/Wiki/pipeline.png?raw=true)
+![Pipeline diagram](https://github.com/DenSinH/GameCubeResources/blob/master/Wiki/CPU/pipeline.png?raw=true)
 
 The pipeline is composed of 4 stages:
    - fetch; There is a 6 instruction length queue, so that it can keep fetching if other parts of the pipeline are stalled. It can be filled up with up to 4 instructions per fetch.
