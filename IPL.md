@@ -1,0 +1,1 @@
+The IPL (internal program loader) is the "BIOS" for the GameCube. BIOS does not seem to be the right term. When you legally dump an IPL from a GameCube, it is encrypted with some form of encryption. The algorithm to decrypt it is reversed by Segher Boessenkool, and a C implementation of it can be found [here](https://github.com/FIX94/Nintendont/blob/master/loader/source/ipl.c).
