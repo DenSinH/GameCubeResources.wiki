@@ -9,9 +9,9 @@ programming models incorporate 32 GPRs (32 bit), 32 FPRs (floating point, 64 bit
 implementation-dependent (HID) registers.
 
 Some of the GPRs have special purposes:
-  - r1 sp stackpointer
-  - r2 rtoc global pointer to _SDA2_BASE_
-  - r13 global pointer to _SDA_BASE_
+  - `r1` `sp` stack pointer
+  - `r2` `rtoc` global pointer to `_SDA2_BASE_`
+  - `r13` global pointer to `_SDA_BASE_`
 
 ![Registers diagram](https://github.com/DenSinH/GameCubeResources/blob/master/Wiki/CPU/registers.png?raw=true)
 
