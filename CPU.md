@@ -13,6 +13,12 @@ Some of the GPRs have special purposes:
   - `r2` `rtoc` global pointer to `_SDA2_BASE_`
   - `r13` global pointer to `_SDA_BASE_`
 
+The floating point registers seem to have internal registers in and of itself. Doing double precision operations on a FPR that holds a paired single value is undefined behavior. From the manual:
+> The relationship between the internal format for paired single operands and that for doubleprecision floating-point operands is unspecified. It is a programming error to apply
+double-precision instructions to paired single operands and vice versa. In particular, loading an
+operand as a double and then storing it as a paired single will not yield the original value back in
+memory
+
 ![Registers diagram](https://github.com/DenSinH/GameCubeResources/blob/master/Wiki/CPU/registers.png?raw=true)
 
 Registers with the number used in the syntax of instruction operands.
@@ -22,6 +28,8 @@ Registers with the number used in the syntax of instruction operands.
 A few registers with their purpose from the user manual.
 
 ### Pipeline
+
+The pipeline is _not_ important for emulation it seems. The processor executes out of order, and the location of the PC is always sort of unknown
 
 ![Pipeline diagram](https://github.com/DenSinH/GameCubeResources/blob/master/Wiki/CPU/pipeline.png?raw=true)
 
