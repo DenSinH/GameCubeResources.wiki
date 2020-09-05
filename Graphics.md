@@ -68,7 +68,210 @@ After this, the most important stuff seems to be the last few commands
 [CP]: Data for primitive (01)
 [CP]: Data for primitive (02)
 [CP]: Data for primitive (02)
-[CP]: Draw primitive (90)  <- enough data for draw command, 90 means TRIANGLE
+[CP]: Draw primitive (90)  <- enough data for draw command, 90 means TRIANGLE, format 0
 [CP]: Load BP reg: 45000002
 ```
 It loads some values into matrix XF/CP registers, and then sends the command to render a triangle, sending 2 bytes per vertex (`00 00`, `01 01` and `02 02`). After this, it sends a write command to internal BP register `45` (`PE_DONE`) to signify the draw is done.
+
+### Parsing draw commands
+
+Draw commands take a variable amount of inputs. In this case, it is pretty clear that each vertex took 2 bytes as input, which seem to correspond to the position and color index in an indirect array. The data in a vertex command is always in a fixed order (from YAGCD):
+
+1. PNMTXIDX - Position/Normal Matrix Index
+1. TEX0MTXIDX - Texture 0 Matrix Index
+1. TEX1MTXIDX - Texture 1 Matrix Index
+1. TEX2MTXIDX - Texture 2 Matrix Index
+1. TEX3MTXIDX - Texture 3 Matrix Index
+1. TEX4MTXIDX - Texture 4 Matrix Index
+1. TEX5MTXIDX - Texture 5 Matrix Index
+1. TEX6MTXIDX - Texture 6 Matrix Index
+1. TEX7MTXIDX - Texture 7 Matrix Index
+1. POS - Position Vector
+1. NRM - Normal or NBT - Binormal vector (T, B)
+1. CLR0 - Color0 (Diffused)
+1. CLR1 - Color1 (Specular)
+1. TEX0 - Texture 0 data
+1. TEX1 - Texture 1 data
+1. TEX2 - Texture 2 data
+1. TEX3 - Texture 3 data
+1. TEX4 - Texture 4 data
+1. TEX5 - Texture 5 data
+1. TEX6 - Texture 6 data
+1. TEX7 - Texture 7 data
+
+Not everything in this list has to be present (though generally, you'd probably want to pass positions and either colors or textures). Whether these values are present is stored in the VCD register corresponding to the format passed in the lower 3 bits of the draw command:
+
+#### VCD (lo) registers:
+
+| bit(s) |   | description                                |
+|--------|---|--------------------------------------------|
+| 17-31  |   | unused                                     |
+| 15-16  |   | COL1 - Color1 (Specular)                   |
+| 13-14  |   | COL0 - Color0 (Diffused)                   |
+| 11-12  |   | NRM - Normal or Normal/Binormal/Tangent    |
+| 9-10   |   | POS - Position                             |
+| 8      |   | T7MIDX                                     |
+| 7      |   | T6MIDX                                     |
+| 6      |   | T5MIDX                                     |
+| 5      |   | T4MIDX                                     |
+| 4      |   | T3MIDX                                     |
+| 3      |   | T2MIDX                                     |
+| 2      |   | T1MIDX                                     |
+| 1      |   | T0MIDX - Texture Coordinate 0 Matrix Index |
+| 0      |   | PMIDX - Position/Normal Matrix Index (*1)  |
+
+#### VCD (hi) registers:
+
+| bit(s) |   | description                 |
+|--------|---|-----------------------------|
+| 16-    |   | unused                      |
+| 14-15  |   | TEX7 - texture coordinate 7 |
+| 12-13  |   | TEX6 - texture coordinate 6 |
+| 10-11  |   | TEX5 - texture coordinate 5 |
+| 8-9    |   | TEX4 - texture coordinate 4 |
+| 6-7    |   | TEX3 - texture coordinate 3 |
+| 4-5    |   | TEX2 - texture coordinate 2 |
+| 2-3    |   | TEX1 - texture coordinate 1 |
+| 0-1    |   | TEX0 - texture coordinate 0 |
+
+in which the bits signify the following values:
+| value | Vertex/Color                | Pos/Tex Matrix Index |
+|-------|-----------------------------|----------------------|
+| 0     | no data present             | no data present      |
+| 1     | direct                      | direct               |
+| 2     | i8 - indirect/8 bit index   | n/a                  |
+| 3     | i16 - indirect/16 bit index | n/a                  |
+
+In our case, the VCD was set so only POS and COL0 were enabled, set to `i8 direct` mode, which indeed gives us 2 bytes per vertex. If it is direct, or to know the stride in the case it is indirect, we'd still have to know the format of the eventual data. This is stored in the VAT registers for the format we had selected. 
+
+#### VAT_A:
+<table>
+<tbody>    
+    <tr>
+        <td nowrap="" align="center"><b>bit(s)</b></td>
+        <td nowrap="" align="center">&nbsp;</td>
+        <td nowrap=""><b>description</b></td>
+    </tr>
+    <tr>
+        <td nowrap="" align="center">31</td>
+        <td nowrap="" align="center">&nbsp;</td>
+        <td nowrap=""><tt>NORMALINDEX3 (*1)</tt></td>
+    </tr>
+    <tr>
+        <td nowrap="" align="center">&nbsp;</td>
+        <td nowrap="" align="center">&nbsp;</td>
+        <td nowrap="">
+<table>
+<tbody>    <tr>
+        <td nowrap="" align="center">0</td>
+        <td nowrap="">single index per normal</td>
+    </tr>
+    <tr>
+        <td nowrap="" align="center">1</td>
+        <td nowrap="">triple-index per nine-normal</td>
+    </tr>
+</tbody></table>
+</td>
+    </tr>
+    <tr>
+        <td nowrap="" align="center">30</td>
+        <td nowrap="" align="center">&nbsp;</td>
+        <td nowrap=""><tt>BYTEDEQUANT (should always be 1)</tt></td>
+    </tr>
+    <tr>
+        <td nowrap="" align="center">&nbsp;</td>
+        <td nowrap="" align="center">&nbsp;</td>
+        <td nowrap="">
+<table>
+<tbody>    <tr>
+        <td nowrap="" align="center">0</td>
+        <td nowrap="">shift does not apply to u8/s8 components</td>
+    </tr>
+    <tr>
+        <td nowrap="" align="center">1</td>
+        <td nowrap="">shift applies to u8/s8 components</td>
+    </tr>
+</tbody></table>
+</td>
+    </tr>
+    <tr>
+        <td nowrap="" align="center">25 - 29</td>
+        <td nowrap="" align="center">&nbsp;</td>
+        <td nowrap=""><tt>TEX0SHFT</tt></td>
+    </tr>
+    <tr>
+        <td nowrap="" align="center">22 - 24</td>
+        <td nowrap="" align="center">&nbsp;</td>
+        <td nowrap=""><tt>TEX0FMT</tt></td>
+    </tr>
+    <tr>
+        <td nowrap="" align="center">21</td>
+        <td nowrap="" align="center">&nbsp;</td>
+        <td nowrap=""><tt>TEX0CNT</tt></td>
+    </tr>
+    <tr>
+        <td nowrap="" align="center">18 - 20</td>
+        <td nowrap="" align="center">&nbsp;</td>
+        <td nowrap=""><tt>COL1FMT (Specular)</tt></td>
+    </tr>
+    <tr>
+        <td nowrap="" align="center">17</td>
+        <td nowrap="" align="center">&nbsp;</td>
+        <td nowrap=""><tt>COL1CNT (Specular)</tt></td>
+    </tr>
+    <tr>
+        <td nowrap="" align="center">14 - 16</td>
+        <td nowrap="" align="center">&nbsp;</td>
+        <td nowrap=""><tt>COL0FMT (Diffused)</tt></td>
+    </tr>
+    <tr>
+        <td nowrap="" align="center">13</td>
+        <td nowrap="" align="center">&nbsp;</td>
+        <td nowrap=""><tt>COL0CNT (Diffused)</tt></td>
+    </tr>
+    <tr>
+        <td nowrap="" align="center">10 - 12</td>
+        <td nowrap="" align="center">&nbsp;</td>
+        <td nowrap=""><tt>NRMFMT</tt></td>
+    </tr>
+    <tr>
+        <td nowrap="" align="center">9</td>
+        <td nowrap="" align="center">&nbsp;</td>
+        <td nowrap=""><tt>NRMCNT</tt></td>
+    </tr>
+    <tr>
+        <td nowrap="" align="center">4 - 8</td>
+        <td nowrap="" align="center">&nbsp;</td>
+        <td nowrap=""><tt>POSSHFT</tt></td>
+    </tr>
+    <tr>
+        <td nowrap="" align="center">1 - 3</td>
+        <td nowrap="" align="center">&nbsp;</td>
+        <td nowrap=""><tt>POSFMT</tt></td>
+    </tr>
+    <tr>
+        <td nowrap="" align="center">0</td>
+        <td nowrap="" align="center">&nbsp;</td>
+        <td nowrap=""><tt>POSCNT</tt></td>
+    </tr>
+</tbody></table>
+Our example rom (triangle.dol) gave us `VAT_A = 40016007` (little endian). VAT_B and C are not relevant for now. `xxxCNT` specifies the following formats:
+
+| value | coords                      | normals | tex coords | colors         |
+|-------|-----------------------------|---------|------------|----------------|
+| 0     | two (x,y)                   | three   | one (s)    | three (r,g,b)  |
+| 1     | three (x,y,z)               | nine    | two (s,t)  | four (r,g,b,a) |
+
+So in our case, VAT_A specified `POSCNT = 1`, so three coordinates. `xxxFMT` specifies the format for each of the coordinates:
+| value | coords | normals | colors          |
+|-------|--------|---------|-----------------|
+| 0     | u8     | n/a     | 16 bit rgb565   |
+| 1     | s8     | s8      | 24 bit rgb888   |
+| 2     | u16    | n/a     | 32 bit rgb888x  |
+| 3     | s16    | s16     | 16 bit rgba4444 |
+| 4     | f32    | f32     | 24 bit rgba6666 |
+| 5     | n/a    | n/a     | 32 bit rgba8888 |
+| 6     | unused | unused  | unused          |
+| 7     | unused | unused  | unused          |
+
+So the coordinates were in format 3, so `s16` for us. `COLCNT` was also 1, so we have 4 colors, and `COLFMT = 5`, so `32bit rgba8888`, which ultimately makes sense with the data I saw in memory.
