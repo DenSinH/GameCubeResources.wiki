@@ -19,7 +19,7 @@ GPU clock: Clock * 6 = 162MHz
 
 CPU clock: GPU Clock * 3 = 486MHz
 
-HLW (HalfLineWidth, configured in VI register HTR0 (0x2004)) = 0x1AD (429 decimal)
+HLW (HalfLineWidth, configured in VI register HTR0 (0x2004)) "default value" = 0x1AD (429 decimal)
 This is measured in samples, so that works out to 2 * HLW * 13.5MHz = 63.55555555us, which is what we expect.
 
 To find the amount of CPU cycles per half line, correct for the frequency:
