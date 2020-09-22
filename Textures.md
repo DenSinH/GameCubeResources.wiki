@@ -36,6 +36,51 @@ On to `GX_InitTexObj` then. We see
 ```
 So it seems that
 ```C
-texObj[0] = [6: ][5: mipmap][4: always 1?][3-2: wrap_t][1-0: wrap_s]
+texObj[0] = [7-5: 101: mipmap, fmt 8, 9, a; 110: mipmap, other fmt; 100: no mipmap][4: always 1?][3-2: wrap_t][1-0: wrap_s]
+texObj[1] = ???
+texObj[2] = [23-20: fmt][19-10: height - 1][9-0: width - 1]
+texObj[3] = [24-0: img_ptr >> 5]
+texObj[4] = ???
+texObj[5] = fmt
+texObj[6] = ???
+texObj[7] = ???
 ```
+Then, the next interesting call is
+```C
+GX_LoadTexObj(&texObj, GX_TEXMAP0);
+```
+in the demo. On to `gx.c`. This does something with a region, which is a `GXTexRegion` object, or equivalent to a `u32[4]`. I am not quite sure what this does yet.
 
+After this, it calls `GX_LoadTexObjPreloaded`. This does a few interesting things:
+```C
+	obj->val[0] = (obj->val[0]&~0xff000000)|(_SHIFTL(_gxtexmode0ids[mapid],24,8));
+	obj->val[1] = (obj->val[1]&~0xff000000)|(_SHIFTL(_gxtexmode1ids[mapid],24,8));
+	obj->val[2] = (obj->val[2]&~0xff000000)|(_SHIFTL(_gxteximg0ids[mapid],24,8));
+	obj->val[3] = (obj->val[3]&~0xff000000)|(_SHIFTL(_gxteximg3ids[mapid],24,8));
+	
+	region->val[0] = (region->val[0]&~0xff000000)|(_SHIFTL(_gxteximg1ids[mapid],24,8));
+	region->val[1] = (region->val[1]&~0xff000000)|(_SHIFTL(_gxteximg2ids[mapid],24,8));
+
+	GX_LOAD_BP_REG(obj->val[0]);
+	GX_LOAD_BP_REG(obj->val[1]);
+	GX_LOAD_BP_REG(obj->val[2]);
+
+	GX_LOAD_BP_REG(region->val[0]);
+	GX_LOAD_BP_REG(region->val[1]);
+
+	GX_LOAD_BP_REG(obj->val[3]);
+```
+So, it seems that the first 4 attributes in the `GXTexObj` are BP-regs. I took a look at the data in my emulator, at the pointer of the `GXTexObj`, after it was initialized:
+```
+80 00 00 95
+84 00 00 00
+88 51 fc 7f
+94 00 0f fb
+00 00 00 00
+00 00 00 05
+00 00 00 00
+04 00 02 02
+```
+So they do indeed seem to be BP registers. Indeed, the values in the corresponding BP regs are the same! `GXTexObj[7]` does not seem to be a BP reg, as its value does not correspond to the one in the BP reg.
+
+Judging from YAGCD this seems to be correct. Only register that seems to be "missing" is `8c`, which looks to be sort of similar to `90`. `94` holds the address of the image in main memory, shifted. Looking at this address, and voila, I see my image data! I think there is something strange going on though, it should only be 24 bits long, not 25.
