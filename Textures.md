@@ -107,4 +107,4 @@ The second call should be the call setting the actual texture coordinates somewh
 	FIFO_PUTF32(s);
 	FIFO_PUTF32(t);
 ```
-The data should be direct! For some reason I did not see this...
+The data should be direct! I guess I just missed that. This makes it a lot easier, I should have the direct command data and I can start mapping the texture.
