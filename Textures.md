@@ -84,3 +84,27 @@ So, it seems that the first 4 attributes in the `GXTexObj` are BP-regs. I took a
 So they do indeed seem to be BP registers. Indeed, the values in the corresponding BP regs are the same! `GXTexObj[7]` does not seem to be a BP reg, as its value does not correspond to the one in the BP reg.
 
 Judging from YAGCD this seems to be correct. Only register that seems to be "missing" is `8c`, which looks to be sort of similar to `90`. `94` holds the address of the image in main memory, shifted. Looking at this address, and voila, I see my image data! I think there is something strange going on though, it should only be 24 bits long, not 25.
+
+### Texture coordinates
+So now that we have found the image data, I also need to find the texture coordinates for the texture. This should be given with the draw command. Unfortunately, the `ARRAY_BASE` and `ARRAY_STRIDE` registers seem to still be 0, so no data there... The demo does seem to have some explicit texture coordinates in the code. It sets some BP registers with
+```C
+GX_SetTevOp(GX_TEVSTAGE0, GX_DECAL);
+GX_SetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
+```
+but that doesn't seem to help too much. However,
+```C
+	GX_SetNumTexGens(1);
+	GX_SetTexCoordGen(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_IDENTITY);
+```
+and
+```C
+	GX_TexCoord2f32(s, t);
+```
+in the draw command seem more promising. Let's look at the first one first. Judging from the function call, this just sets a matrix in XF memory to identity, which seems correct.
+
+The second call should be the call setting the actual texture coordinates somewhere, so lets check it out. Unfortunately, it does not exist in `gx.c` so let's check out `gx.h`. This is apparently equal to 
+```C
+	FIFO_PUTF32(s);
+	FIFO_PUTF32(t);
+```
+The data should be direct! For some reason I did not see this...
