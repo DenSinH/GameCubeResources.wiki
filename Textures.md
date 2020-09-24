@@ -108,3 +108,27 @@ The second call should be the call setting the actual texture coordinates somewh
 	FIFO_PUTF32(t);
 ```
 The data should be direct! I guess I just missed that. This makes it a lot easier, I should have the direct command data and I can start mapping the texture.
+
+### Actual rendering
+
+Trying to get the image on the screen posed a bit of a problem. Instead of giving a clear picture, I got the following:
+
+![Shuffled texture](https://github.com/DenSinH/GameCubeResources/blob/master/Wiki/Discoveries/TextureBlocks.png)
+
+I drew some (squiggly) lines on there, where you can see that I saw a sort of "block structure" in the image. Turns out, that is exactly what was happening. The texture was not stored as a normal image, but rather as blocks of pixels. [This website](https://fgiesen.wordpress.com/2011/01/17/texture-tiling-and-swizzling/) perfectly explained what was going on, and the sample code it gave for determining a pixel's color worked, the following GLSL code is what I ended up using:
+
+```C
+uint index_from_pos(uint x, uint y, uint width, uint height, uint block_size_shift) {
+    // block size in power of 2
+    uint tile_x = x >> block_size_shift;
+    uint tile_y = y >> block_size_shift;
+    x &= (1 << block_size_shift) - 1u;  // in-tile
+    y &= (1 << block_size_shift) - 1u;  // in-tile
+
+    return (tile_y * (width >> block_size_shift) + tile_x) * (1 << (block_size_shift + block_size_shift)) // * (tileW * tileH)
+           + (y << block_size_shift) + x;
+}
+```
+and it gave me a sweet result:
+
+![First texture](https://github.com/DenSinH/GameCubeResources/blob/master/Wiki/Discoveries/firsttexture.png)
