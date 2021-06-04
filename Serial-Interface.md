@@ -253,4 +253,7 @@ I did not use all these bits for emulation. What the demo's I used did was: Set 
 
 I don't know what command/callback enable mean. COMERR I kept at 0, because in my emulators, all transfers happen perfectly. RDSTINTMSK was set to 0, but it should enable an interrupt whenever data is received as far as I can tell. It also writes 1 to the TSTART, which I then immediately reset to 0 to mark the transfer as complete. The interrupts I delay for a few cycles, but I could have thrown those immediately as well.
 
-SISR I only touch a few bits. For disabled joypads (1-3 in my case) I set the NOREPn bits to signify there is no response. I also clear the WRSTn bits on read so that the buffer always appears as read. Writes to SISR can cause the buffered data in SIBUF to be transferred to the SI channels. The controllers will reply with responses, or set data in the SI joypad registers when they receive data. 
+SISR I only touch a few bits. For disabled joypads (1-3 in my case) I set the NOREPn bits to signify there is no response. I also clear the WRSTn bits on read so that the buffer always appears as read. Writes to SISR can cause the buffered data in SIBUF to be transferred to the SI channels. The controllers will reply with responses, or set data in the SI joypad registers when they receive data.
+
+YAGCD flips the meaning of the RDSTn bits in SISR!
+1 means there is data to be read, otherwise the CPU will skip over this and not read the pad data. 
